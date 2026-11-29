@@ -4,6 +4,7 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 mise_bin=$(command -v mise)
 git_bin=$(command -v git)
+test_path="$(dirname -- "$(command -v bash)"):$(dirname -- "$(command -v jq)"):$(dirname -- "$(command -v flock)"):/usr/bin:/bin"
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/mise-herdr-plugins.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
 
@@ -22,7 +23,7 @@ upstream_git -c user.name=Test -c user.email=test@example.org commit -qm 'Test p
 
 cd "$tmp/project"
 run_mise() {
-    env -i HOME="$home" PATH="$tmp/bin:/usr/bin:/bin" XDG_RUNTIME_DIR="$tmp/runtime" \
+    env -i HOME="$home" PATH="$tmp/bin:$test_path" XDG_RUNTIME_DIR="$tmp/runtime" \
         GIT_CONFIG_NOSYSTEM=1 \
         MISE_CONFIG_DIR="$tmp/config" MISE_SYSTEM_CONFIG_DIR="$tmp/system" \
         MISE_GLOBAL_CONFIG_FILE="$tmp/global.toml" MISE_DATA_DIR="$tmp/data" \
@@ -115,7 +116,7 @@ cp "$tmp/disabled" "$inventory"
 run_mise bootstrap packages apply --yes --manager herdr
 fails_with "Herdr package upgrades are unsupported" bootstrap packages upgrade --yes --manager herdr
 cp mise.toml "$tmp/unpinned.toml"
-sed -i '/^"herdr:ray\.plugin-manager=/s/"latest"/"9.0.0"/' mise.toml
+sed '/^"herdr:ray\.plugin-manager=/s/"latest"/"9.0.0"/' "$tmp/unpinned.toml" > mise.toml
 contains "$(run_mise bootstrap packages apply --yes --manager herdr 2>&1)" "cannot install pinned version"
 cp "$tmp/unpinned.toml" mise.toml
 [[ $(cat "$home/installs") == jeffarese/herdr-bar ]]

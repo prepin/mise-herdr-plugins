@@ -1,12 +1,12 @@
 # mise-herdr-plugins
 
-A [mise package manager plugin](https://mise.jdx.dev/bootstrap/packages/plugins.html) for Herdr workflow plugins on Linux.
+A [mise package manager plugin](https://mise.jdx.dev/bootstrap/packages/plugins.html) for Herdr workflow plugins on Linux and macOS.
 It installs missing plugins from GitHub. It leaves existing versions, local links, and enabled or disabled states in place.
 
 ## Requirements
 
 - mise with bootstrap package plugins and Herdr with `plugin list --json` and `plugin install`. Tested with mise `2026.11.14` and Herdr `0.9.5`.
-- `herdr`, `git`, `jq`, `sh`, and `flock` (from util-linux) on `PATH`.
+- `herdr`, `git`, `jq`, `sh`, and `flock` on `PATH`. Use util-linux `flock` on Linux and Homebrew `flock` on macOS.
 - The Herdr user's `HOME`. A running Herdr server is optional.
 
 ## Declare and install plugins
@@ -68,5 +68,5 @@ Check the manifest ID before you retry.
 
 ## Run the integration tests
 
-Run `bash tests/integration.sh` with mise, Git, jq, Bash, and util-linux installed.
+Run `bash tests/integration.sh` with mise, Git, jq, Bash, and `flock` installed.
 The tests use a private mise profile and a fake Herdr CLI. They do not change the live registry.
