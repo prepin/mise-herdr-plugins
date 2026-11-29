@@ -1,0 +1,4 @@
+[package-manager]
+requires = ["herdr", "git", "jq", "flock", "sh"]
+supports_version_pins = false
+os = ["linux"]

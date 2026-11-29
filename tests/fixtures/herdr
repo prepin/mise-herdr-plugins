@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+inventory=$HOME/inventory.json
+case "$1 $2" in
+    "plugin list")
+        [[ $# == 3 && $3 == --json ]]
+        if [[ -f "$HOME/list-error" ]] ||
+            { [[ -f "$HOME/recheck-error" ]] && ! flock -n -- "$HOME" true; }; then
+            printf '{"result":{"plugins":[]}}\n'
+            printf 'fixture could not read inventory\n' >&2
+            exit 1
+        fi
+        cat "$inventory"
+        if [[ -f "$HOME/install-waiting" ]]; then
+            touch "$HOME/concurrent-read"
+        fi
+        ;;
+    "plugin install")
+        [[ $# == 4 && $4 == --yes ]]
+        if flock -n -- "$HOME" true; then
+            printf 'fixture install ran without the bootstrap lock\n' >&2
+            exit 1
+        fi
+        printf '%s\n' "$3" >> "$HOME/installs"
+        case "$3" in
+            jeffarese/herdr-bar) id=herdr-bar ;;
+            'owner/repo/plugins/with space') id=example:nested ;;
+            owner/wrong) id=example.unexpected ;;
+            owner/broken)
+                printf 'fixture install failed\n' >&2
+                exit 1
+                ;;
+            *) printf 'unexpected source: %s\n' "$3" >&2; exit 1 ;;
+        esac
+        if [[ -f "$HOME/concurrent-test" && $id == example:nested ]]; then
+            touch "$HOME/install-waiting"
+            for ((attempt = 0; attempt < 200; attempt++)); do
+                [[ ! -f "$HOME/concurrent-read" ]] || break
+                sleep 0.05
+            done
+            [[ -f "$HOME/concurrent-read" ]] || { echo "second run did not read inventory" >&2; exit 1; }
+        fi
+        jq --arg id "$id" '.result.plugins |= (
+            map(select(.plugin_id != $id)) + [{plugin_id: $id, version: "2.0.0", enabled: true, source: {kind: "github"}}]
+        )' "$inventory" > "$inventory.next"
+        mv -- "$inventory.next" "$inventory"
+        ;;
+    *) printf 'unexpected Herdr command: %s\n' "$*" >&2; exit 1 ;;
+esac
